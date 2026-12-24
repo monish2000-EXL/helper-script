@@ -31,7 +31,33 @@ FRONTEND_DIR="$PROJECT_ROOT/frontend"
 
 # ---- Azure resource names --------------------------------------------------
 # The registry name must be globally unique, so it carries a suffix that is stable per subscription.
-az_quiet() { az "$@" 2>/dev/null | tr -d '\r'; }
+# Quiet az for reading values. Retries a few times: the connection to Azure sometimes drops.
+az_quiet() {
+  local i out
+  for i in 1 2 3; do
+    if out="$(az "$@" 2>/dev/null)"; then printf '%s\n' "$out" | tr -d '\r'; return 0; fi
+    sleep 3
+  done
+  return 1
+}
+
+# Run an az command that changes things, retrying when the network drops (not on real errors).
+# If a retry finds the resource already created by the attempt that "failed", that counts as success.
+az_retry() {
+  local i out retried=0
+  for i in 1 2 3 4; do
+    if out="$("$@" 2>&1)"; then [[ -z "$out" ]] || printf '%s\n' "$out"; return 0; fi
+    if grep -qE 'ConnectionError|RemoteDisconnected|Connection aborted|Connection reset|timed out|Temporary failure' <<<"$out"; then
+      printf '    network error, retrying (%s/4)...\n' "$i" >&2
+      retried=1; sleep $((i * 5)); continue
+    fi
+    if [[ $retried -eq 1 ]] && grep -qiE 'already exists|AlreadyExists' <<<"$out"; then
+      printf '    the earlier attempt had already created it, continuing\n' >&2; return 0
+    fi
+    printf '%s\n' "$out" >&2; return 1
+  done
+  printf '%s\n' "$out" >&2; return 1
+}
 
 SUBSCRIPTION_ID="${SUBSCRIPTION_ID:-}"
 if [[ -n "$SUBSCRIPTION_ID" ]]; then
@@ -72,7 +98,16 @@ dotenv_get() {
 
 resource_group_exists() { [[ "$(az_quiet group exists -n "$RESOURCE_GROUP")" == "true" ]]; }
 require_resource_group() { resource_group_exists || die "Resource group $RESOURCE_GROUP is missing. Run 01-create-resource-group.sh"; }
-containerapp_exists() { az containerapp show -n "$1" -g "$RESOURCE_GROUP" -o none 2>/dev/null; }
+# true if the app exists, false only when Azure says it is not found; a network error is retried, never read as "missing".
+containerapp_exists() {
+  local i out
+  for i in 1 2 3 4; do
+    if out="$(az containerapp show -n "$1" -g "$RESOURCE_GROUP" -o none 2>&1)"; then return 0; fi
+    if grep -qiE 'ResourceNotFound|could not be found|not found' <<<"$out"; then return 1; fi
+    sleep $((i * 5))
+  done
+  die "Could not reach Azure to check app $1. Check your network and re-run."
+}
 require_registry() { az acr show -n "$ACR_NAME" -g "$RESOURCE_GROUP" -o none 2>/dev/null || die "Registry $ACR_NAME is missing. Run 02-create-registry.sh"; }
 require_env() { az containerapp env show -n "$CONTAINERAPPS_ENV" -g "$RESOURCE_GROUP" -o none 2>/dev/null || die "Container Apps environment $CONTAINERAPPS_ENV is missing. Run 04-create-container-app-env.sh"; }
 

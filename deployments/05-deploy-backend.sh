@@ -85,16 +85,16 @@ extra=(${BACKEND_EXTRA_ENV:-})
 log "Backend app $BACKEND_APP"
 if $app_exists; then
   if [[ ${#secrets[@]} -gt 0 ]]; then
-    az containerapp secret set -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --secrets "${secrets[@]}" -o none
+    az_retry az containerapp secret set -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --secrets "${secrets[@]}" -o none
   fi
   log "Exists: deploying $image as a new revision"
-  az containerapp update -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --image "$image" \
+  az_retry az containerapp update -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --image "$image" \
     --set-env-vars "${envs[@]}" -o none
 else
   acr_user="$(az_quiet acr credential show -n "$ACR_NAME" --query username -o tsv)"
   acr_pass="$(az_quiet acr credential show -n "$ACR_NAME" --query 'passwords[0].value' -o tsv)"
   # One replica only: jobs run in memory and the default database is a local SQLite file.
-  az containerapp create -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --environment "$CONTAINERAPPS_ENV" \
+  az_retry az containerapp create -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --environment "$CONTAINERAPPS_ENV" \
     --image "$image" \
     --registry-server "$ACR_NAME.azurecr.io" --registry-username "$acr_user" --registry-password "$acr_pass" \
     --ingress "$BACKEND_INGRESS" --target-port 8000 \
@@ -106,7 +106,7 @@ fi
 if [[ "$(az_quiet containerapp ingress show -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --query allowInsecure -o tsv)" == "true" ]]; then
   skip "http on backend internal ingress"
 else
-  az containerapp ingress update -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --allow-insecure true -o none
+  az_retry az containerapp ingress update -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --allow-insecure true -o none
 fi
 
 current="$(az_quiet containerapp ingress show -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --query external -o tsv)"
@@ -115,7 +115,7 @@ if [[ "$current" == "$want" ]]; then
   skip "ingress already $BACKEND_INGRESS"
 else
   log "Switching backend ingress to $BACKEND_INGRESS"
-  az containerapp ingress update -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --type "$BACKEND_INGRESS" -o none
+  az_retry az containerapp ingress update -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --type "$BACKEND_INGRESS" -o none
 fi
 
 if [[ "$BACKEND_INGRESS" == "external" ]]; then

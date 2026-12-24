@@ -33,12 +33,12 @@ upstream="http://$BACKEND_APP"
 log "Frontend app $FRONTEND_APP"
 if containerapp_exists "$FRONTEND_APP"; then
   log "Exists: deploying $image as a new revision"
-  az containerapp update -n "$FRONTEND_APP" -g "$RESOURCE_GROUP" --image "$image" \
+  az_retry az containerapp update -n "$FRONTEND_APP" -g "$RESOURCE_GROUP" --image "$image" \
     --set-env-vars "API_UPSTREAM=$upstream" -o none
 else
   acr_user="$(az_quiet acr credential show -n "$ACR_NAME" --query username -o tsv)"
   acr_pass="$(az_quiet acr credential show -n "$ACR_NAME" --query 'passwords[0].value' -o tsv)"
-  az containerapp create -n "$FRONTEND_APP" -g "$RESOURCE_GROUP" --environment "$CONTAINERAPPS_ENV" \
+  az_retry az containerapp create -n "$FRONTEND_APP" -g "$RESOURCE_GROUP" --environment "$CONTAINERAPPS_ENV" \
     --image "$image" \
     --registry-server "$ACR_NAME.azurecr.io" --registry-username "$acr_user" --registry-password "$acr_pass" \
     --ingress external --target-port 8080 \
