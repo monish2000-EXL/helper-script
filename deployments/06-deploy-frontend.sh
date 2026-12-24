@@ -11,7 +11,22 @@ require_env
 [[ -f "$FRONTEND_DIR/Dockerfile" ]] || die "No Dockerfile in $FRONTEND_DIR (set PROJECT_ROOT?)"
 containerapp_exists "$BACKEND_APP" || die "Backend app $BACKEND_APP is missing. Run 05-deploy-backend.sh first."
 
-acr_build "$FRONTEND_IMAGE" "$FRONTEND_DIR"
+# Build from a temporary copy so the source folder is never edited. In the copy, nginx must send the
+# backend's own Host header: the Container Apps ingress routes by Host and answers 404 for the
+# frontend's host name. (Older snapshots of frontend/ still forward $host.)
+build_ctx="$(mktemp -d)"
+trap 'rm -rf "$build_ctx"' EXIT
+tar -C "$FRONTEND_DIR" --exclude=node_modules --exclude=dist --exclude=.git -cf - . | tar -C "$build_ctx" -xf -
+tpl="$build_ctx/nginx.conf.template"
+[[ -f "$tpl" ]] || die "No nginx.conf.template in $FRONTEND_DIR"
+if grep -Eq 'proxy_set_header[[:space:]]+Host[[:space:]]+\$host;' "$tpl"; then
+  log "Patching nginx.conf.template in the build copy: Host \$host -> \$proxy_host"
+  sed -i -E 's/(proxy_set_header[[:space:]]+Host[[:space:]]+)\$host;/\1$proxy_host;/' "$tpl"
+fi
+grep -Eq 'proxy_set_header[[:space:]]+Host[[:space:]]+\$proxy_host;' "$tpl" \
+  || die "nginx.conf.template has no 'proxy_set_header Host' line to use; check it by hand."
+
+acr_build "$FRONTEND_IMAGE" "$build_ctx"
 image="$ACR_NAME.azurecr.io/$FRONTEND_IMAGE:$IMAGE_TAG"
 upstream="http://$BACKEND_APP"
 
