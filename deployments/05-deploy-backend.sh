@@ -22,6 +22,10 @@ DOCUMENT_OCR_MODEL="${DOCUMENT_OCR_MODEL:-$(dotenv_get DOCUMENT_OCR_MODEL "$BACK
 SEED_USER_ENABLED="${SEED_USER_ENABLED:-true}"
 SEED_USER_NAME="${SEED_USER_NAME:-Demo User}"
 
+# internal (default): only the frontend can call it. external: also gets a public https URL.
+BACKEND_INGRESS="${BACKEND_INGRESS:-internal}"
+case "$BACKEND_INGRESS" in internal|external) ;; *) die "BACKEND_INGRESS must be internal or external" ;; esac
+
 app_exists=false
 containerapp_exists "$BACKEND_APP" && app_exists=true
 existing_secrets=""
@@ -93,7 +97,7 @@ else
   az containerapp create -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --environment "$CONTAINERAPPS_ENV" \
     --image "$image" \
     --registry-server "$ACR_NAME.azurecr.io" --registry-username "$acr_user" --registry-password "$acr_pass" \
-    --ingress internal --target-port 8000 \
+    --ingress "$BACKEND_INGRESS" --target-port 8000 \
     --cpu "${BACKEND_CPU:-1}" --memory "${BACKEND_MEMORY:-2Gi}" --min-replicas 1 --max-replicas 1 \
     --secrets "${secrets[@]}" --env-vars "${envs[@]}" -o none
 fi
@@ -105,4 +109,18 @@ else
   az containerapp ingress update -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --allow-insecure true -o none
 fi
 
-log "Backend ready (internal only): http://$BACKEND_APP"
+current="$(az_quiet containerapp ingress show -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --query external -o tsv)"
+want=false; [[ "$BACKEND_INGRESS" == "external" ]] && want=true
+if [[ "$current" == "$want" ]]; then
+  skip "ingress already $BACKEND_INGRESS"
+else
+  log "Switching backend ingress to $BACKEND_INGRESS"
+  az containerapp ingress update -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --type "$BACKEND_INGRESS" -o none
+fi
+
+if [[ "$BACKEND_INGRESS" == "external" ]]; then
+  fqdn="$(az_quiet containerapp show -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --query properties.configuration.ingress.fqdn -o tsv)"
+  log "Backend ready (PUBLIC): https://$fqdn   docs: https://$fqdn/docs"
+else
+  log "Backend ready (internal only): http://$BACKEND_APP"
+fi
