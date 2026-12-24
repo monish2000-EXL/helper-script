@@ -20,6 +20,12 @@ for k in OPENAI_API_KEY OPENAI_BASE_URL OPENAI_MODEL; do
   if grep -qx "$k" <<<"$env_names"; then echo "    $k: set"; else echo "    $k: MISSING"; fi
 done
 
+log "Stored secret lengths (characters; 0 or empty means the value is blank)"
+for sec in openai-api-key auth-secret seed-user-password; do
+  len="$(az_quiet containerapp secret show -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --secret-name "$sec" --query "length(value)" -o tsv || true)"
+  echo "    $sec: ${len:-unknown}"
+done
+
 log "Revisions"
 az containerapp revision list -n "$BACKEND_APP" -g "$RESOURCE_GROUP" \
   --query "[].{name:name, active:properties.active, traffic:properties.trafficWeight, state:properties.runningState, created:properties.createdTime}" -o table | tr -d '\r'
