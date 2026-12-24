@@ -42,3 +42,5 @@ To ship a code change, run only `05` (backend) or `06` (frontend). Each makes a 
 - **LLM settings** are read from `backend/.env` when not in `deploy.env`.
 - **Deploy the backend before the frontend.** nginx resolves the backend name when it starts and exits if it can't.
 - The frontend's `nginx.conf.template` forwards the upstream's own `Host` header (`$proxy_host`), because the Container Apps ingress routes by host name.
+
+'MVkwdWxFcHBlYjRYOXRYYTVFdTJLQ0Nra0lrZTJGWHlpWVAyQURveTVCWGQ1Y2d3TWRYY0pRUUo5OUNLQUNZZUJqRlhKM3czQUFBQUFDT0dsUEdyx'
