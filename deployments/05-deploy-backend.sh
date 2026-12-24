@@ -37,11 +37,20 @@ has_secret() { grep -qx "$1" <<<"$existing_secrets"; }
 secrets=()   # name=value, written to the app
 envs=("DATA_DIR=/app/data" "SEED_USER_ENABLED=$SEED_USER_ENABLED")
 
-# AUTH_SECRET signs login tokens: keep the one already stored (changing it logs everyone out).
+# AUTH_SECRET signs login tokens (the backend refuses to start with fewer than 32 characters).
+# Keep the one already stored (changing it logs everyone out), unless it is too short.
+new_auth_secret() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 if [[ -n "${AUTH_SECRET:-}" ]]; then
+  [[ ${#AUTH_SECRET} -ge 32 ]] || die "AUTH_SECRET in deploy.env is ${#AUTH_SECRET} characters; it needs at least 32. Remove the line to have one generated."
   secrets+=("auth-secret=$AUTH_SECRET")
 elif ! has_secret auth-secret; then
-  secrets+=("auth-secret=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')")
+  secrets+=("auth-secret=$(new_auth_secret)")
+else
+  stored_len="$(az_quiet containerapp secret show -n "$BACKEND_APP" -g "$RESOURCE_GROUP" --secret-name auth-secret --query "length(value)" -o tsv || true)"
+  if [[ "${stored_len:-0}" =~ ^[0-9]+$ && "${stored_len:-0}" -lt 32 ]]; then
+    log "Stored auth-secret is only ${stored_len:-0} characters: replacing it with a generated one"
+    secrets+=("auth-secret=$(new_auth_secret)")
+  fi
 fi
 envs+=("AUTH_SECRET=secretref:auth-secret")
 
