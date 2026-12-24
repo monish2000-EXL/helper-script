@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Also works when started with "sh script.sh": re-run under bash.
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 # Step 3: create the Log Analytics workspace (if missing) that receives the container logs.
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 require_login

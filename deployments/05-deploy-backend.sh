@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Also works when started with "sh script.sh": re-run under bash.
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 # Step 5: build the backend image in ACR, then create the backend Container App (or update it if it exists).
 # Safe to re-run; run it alone to ship backend changes. Settings come from deploy.env (see deploy.env.example).
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Also works when started with "sh script.sh": re-run under bash.
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 # Deletes the whole resource group (registry, environment, both apps, logs, and the apps' data). Asks first.
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 require_login

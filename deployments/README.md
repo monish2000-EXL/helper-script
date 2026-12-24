@@ -18,7 +18,7 @@ browser --https--> frontend app (nginx, public) --http, /api/--> backend app (uv
 az login
 cd test-data/scripts/deployments
 cp deploy.env.example deploy.env      # set SEED_USER_EMAIL and SEED_USER_PASSWORD at least
-bash run-all.sh                       # steps 1-6; or run them one at a time:
+bash run-all.sh                       # steps 1-6 (use bash, not sh); or run them one at a time:
 ```
 
 | Script | Does |

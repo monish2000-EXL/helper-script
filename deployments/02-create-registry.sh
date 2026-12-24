@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Also works when started with "sh script.sh": re-run under bash.
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 # Step 2: create the Azure Container Registry (if missing). Images are built in it by steps 5 and 6.
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 require_login

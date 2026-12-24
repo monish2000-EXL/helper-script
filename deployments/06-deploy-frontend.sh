@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Also works when started with "sh script.sh": re-run under bash.
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 # Step 6: build the frontend image in ACR, then create the frontend Container App (or update it if it exists).
 # Needs the backend app from step 5: nginx resolves its name at startup. Safe to re-run.
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
