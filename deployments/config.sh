@@ -83,6 +83,19 @@ acr_build() {
     skip "image $image:$IMAGE_TAG"
   else
     log "Building $image:$IMAGE_TAG in $ACR_NAME"
-    az acr build -r "$ACR_NAME" -t "$image:$IMAGE_TAG" "$context"
+    # The CLI streams the build log; if that connection drops the build still finishes in Azure.
+    # So on failure, wait and check whether the image arrived before giving up.
+    if ! az acr build -r "$ACR_NAME" -t "$image:$IMAGE_TAG" "$context"; then
+      log "az acr build reported an error; checking whether the image was built anyway"
+      local i
+      for i in 1 2 3 4 5 6; do
+        sleep 10
+        if az acr repository show -n "$ACR_NAME" --image "$image:$IMAGE_TAG" -o none 2>/dev/null; then
+          log "Image $image:$IMAGE_TAG is in the registry, continuing"
+          return 0
+        fi
+      done
+      die "Build of $image:$IMAGE_TAG failed. Check 'az acr task list-runs -r $ACR_NAME -o table' and re-run."
+    fi
   fi
 }
