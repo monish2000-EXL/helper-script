@@ -27,7 +27,7 @@ else
     --image "$image" \
     --registry-server "$ACR_NAME.azurecr.io" --registry-username "$acr_user" --registry-password "$acr_pass" \
     --ingress external --target-port 8080 \
-    --cpu 0.5 --memory 1.0Gi --min-replicas 1 --max-replicas "${FRONTEND_MAX_REPLICAS:-2}" \
+    --cpu 0.5 --memory 1Gi --min-replicas 1 --max-replicas "${FRONTEND_MAX_REPLICAS:-2}" \
     --env-vars "API_UPSTREAM=$upstream" -o none
 fi
 

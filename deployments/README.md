@@ -42,3 +42,7 @@ To ship a code change, run only `05` (backend) or `06` (frontend). Each makes a 
 - **LLM settings** are read from `backend/.env` when not in `deploy.env`.
 - **Deploy the backend before the frontend.** nginx resolves the backend name when it starts and exits if it can't.
 - The frontend's `nginx.conf.template` forwards the upstream's own `Host` header (`$proxy_host`), because the Container Apps ingress routes by host name.
+
+## Azure policy limits
+
+Some subscriptions only allow certain sizes. The defaults fit the EXL policy: region eastus/eastus2/canadacentral, CPU 0.5-2, memory written like `1Gi` or `2Gi` (not `2.0Gi`), min replicas 1, max replicas 5 or fewer. If `az containerapp create` fails with `RequestDisallowedByPolicy`, check these first (`BACKEND_CPU`, `BACKEND_MEMORY`, `LOCATION`).

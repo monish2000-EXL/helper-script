@@ -94,7 +94,7 @@ else
     --image "$image" \
     --registry-server "$ACR_NAME.azurecr.io" --registry-username "$acr_user" --registry-password "$acr_pass" \
     --ingress internal --target-port 8000 \
-    --cpu "${BACKEND_CPU:-1.0}" --memory "${BACKEND_MEMORY:-2.0Gi}" --min-replicas 1 --max-replicas 1 \
+    --cpu "${BACKEND_CPU:-1}" --memory "${BACKEND_MEMORY:-2Gi}" --min-replicas 1 --max-replicas 1 \
     --secrets "${secrets[@]}" --env-vars "${envs[@]}" -o none
 fi
 
