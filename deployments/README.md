@@ -3,7 +3,7 @@
 Bash scripts that use only the Azure CLI. Run them from Git Bash, WSL or Linux. Each script checks whether its resource exists and skips it if so, so you can re-run any of them.
 
 ```
-claims-iq/             PROJECT_ROOT (the repo root; set PROJECT_ROOT to use another folder)
+claims-iq/             PROJECT_ROOT: found automatically (nearest parent with backend/ and frontend/); override in deploy.env
   backend/             Dockerfile, built into the claims-backend image
   frontend/            Dockerfile, built into the claims-frontend image
 ```

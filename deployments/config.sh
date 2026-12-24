@@ -17,7 +17,15 @@ if [[ -f "$DEPLOY_DIR/deploy.env" ]]; then
 fi
 
 # Folder that holds backend/ and frontend/ (the repo root).
-PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$DEPLOY_DIR/../../.." && pwd)}"
+# Auto-detected: the nearest parent that has backend/Dockerfile and frontend/Dockerfile.
+if [[ -z "${PROJECT_ROOT:-}" ]]; then
+  _dir="$DEPLOY_DIR"
+  while [[ "$_dir" != "/" && -n "$_dir" ]]; do
+    if [[ -f "$_dir/backend/Dockerfile" && -f "$_dir/frontend/Dockerfile" ]]; then PROJECT_ROOT="$_dir"; break; fi
+    _dir="$(dirname "$_dir")"
+  done
+  [[ -n "${PROJECT_ROOT:-}" ]] || { echo "ERROR: no folder above $DEPLOY_DIR has backend/ and frontend/. Set PROJECT_ROOT in deploy.env." >&2; exit 1; }
+fi
 BACKEND_DIR="$PROJECT_ROOT/backend"
 FRONTEND_DIR="$PROJECT_ROOT/frontend"
 
